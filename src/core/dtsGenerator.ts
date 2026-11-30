@@ -228,7 +228,10 @@ export default class DtsGenerator {
                     }
                 }
                 utils.mergeSchema(work, content);
-                content = Object.assign(content, work);
+                Object.defineProperties(
+                    content,
+                    Object.getOwnPropertyDescriptors(work),
+                );
             }
             if (
                 content.type === undefined &&
@@ -388,7 +391,7 @@ export default class DtsGenerator {
             return node;
         }
         if (content.anyOf) {
-            const mergeContent = Object.assign({}, content);
+            const mergeContent = { ...content };
             delete mergeContent.anyOf;
             return this.generateUnionType(
                 schema,
@@ -399,7 +402,7 @@ export default class DtsGenerator {
             );
         }
         if (content.oneOf) {
-            const mergeContent = Object.assign({}, content);
+            const mergeContent = { ...content };
             delete mergeContent.oneOf;
             return this.generateUnionType(
                 schema,

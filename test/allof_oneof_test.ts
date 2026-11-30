@@ -3,6 +3,39 @@ import dtsGenerator, { parseSchema } from '../src/core';
 import { JsonSchemaDraft07 } from '../src/core/jsonSchemaDraft07';
 
 describe("include 'allOf' and 'oneOf' test", () => {
+    for (const keyword of ['oneOf', 'anyOf']) {
+        it(`does not inherit a reference from an own __proto__ key in ${keyword}`, async () => {
+            const schema: JsonSchemaDraft07.SchemaObject = JSON.parse(`{
+                "$id": "/test/union",
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "__proto__": {"$ref": "#/definitions/missing"},
+                "${keyword}": [{"type": "string"}, {"type": "number"}]
+            }`);
+            const prototype = Object.getPrototypeOf(schema);
+            const result = await dtsGenerator({
+                contents: [parseSchema(schema)],
+            });
+            assert.strictEqual(
+                result,
+                `declare namespace Test {
+    export type Union = string | number;
+}
+`,
+            );
+            assert.strictEqual(Object.getPrototypeOf(schema), prototype);
+            assert.strictEqual(
+                Object.prototype.hasOwnProperty.call(schema, '$ref'),
+                false,
+            );
+            assert.deepStrictEqual(
+                Object.getOwnPropertyDescriptor(schema, '__proto__')?.value,
+                {
+                    $ref: '#/definitions/missing',
+                },
+            );
+        });
+    }
+
     it("multiple 'allOf' and 'oneOf' nestings schema", async () => {
         const base: JsonSchemaDraft07.Schema = {
             $id: '/test/multiple/allOf/oneOf',
