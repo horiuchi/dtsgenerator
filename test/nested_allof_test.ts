@@ -3,6 +3,90 @@ import dtsGenerator, { parseSchema } from '../src/core';
 import { JsonSchemaDraft07 } from '../src/core/jsonSchemaDraft07';
 
 describe("nested 'allOf' test", () => {
+    const sharedObjects = [Object.prototype, Object, Object.prototype.toString];
+    const descriptors = sharedObjects.map((object) =>
+        Object.getOwnPropertyDescriptors(object),
+    );
+    afterEach(() => {
+        try {
+            sharedObjects.forEach((object, index) => {
+                assert.deepStrictEqual(
+                    Object.getOwnPropertyDescriptors(object),
+                    descriptors[index],
+                );
+            });
+        } finally {
+            // Restore shared objects even when a regression assertion fails.
+            sharedObjects.forEach((object, index) => {
+                const original = descriptors[index]!;
+                for (const key of Reflect.ownKeys(object)) {
+                    if (!Object.prototype.hasOwnProperty.call(original, key)) {
+                        Reflect.deleteProperty(object, key);
+                    }
+                }
+                Object.defineProperties(object, original);
+            });
+        }
+    });
+
+    it('merges special-key payloads without polluting shared objects', async () => {
+        const schema: JsonSchemaDraft07.SchemaObject = JSON.parse(`{
+            "$id": "/test/payload",
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "allOf": [{
+                "__proto__": {"type": "string", "dtsgeneratorPolluted": true},
+                "constructor": {"prototype": {"dtsgeneratorPolluted": true}},
+                "toString": {"dtsgeneratorPolluted": true},
+                "type": "object",
+                "properties": {"value": {"type": "number"}},
+                "required": ["value"]
+            }]
+        }`);
+        const prototype = Object.getPrototypeOf(schema);
+        const parsed = parseSchema(schema);
+        const result = await dtsGenerator({ contents: [parsed] });
+        assert.strictEqual(
+            result,
+            `declare namespace Test {
+    export interface Payload {
+        value: number;
+    }
+}
+`,
+        );
+        assert.strictEqual(parsed.content, schema);
+        assert.strictEqual(Object.getPrototypeOf(schema), prototype);
+        assert.strictEqual(
+            Object.prototype.hasOwnProperty.call(schema, '__proto__'),
+            true,
+        );
+    });
+
+    it('preserves legitimate special property names composed via allOf', async () => {
+        const schema: JsonSchemaDraft07.Schema = JSON.parse(`{
+            "$id": "/test/specialProperties",
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "allOf": [
+                {"properties": {"__proto__": {"type": "string"}}},
+                {"properties": {"constructor": {"type": "number"}}},
+                {"properties": {"prototype": {"type": "boolean"}}}
+            ],
+            "required": ["__proto__", "constructor", "prototype"]
+        }`);
+        const result = await dtsGenerator({ contents: [parseSchema(schema)] });
+        assert.strictEqual(
+            result,
+            `declare namespace Test {
+    export interface SpecialProperties {
+        __proto__: string;
+        constructor: number;
+        prototype: boolean;
+    }
+}
+`,
+        );
+    });
+
     it("single 'allOf' nesting schema", async () => {
         const schema: JsonSchemaDraft07.Schema = {
             $id: '/test/nested/allOf',

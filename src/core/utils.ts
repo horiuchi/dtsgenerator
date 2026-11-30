@@ -79,25 +79,42 @@ export function checkValidMIMEType(mime: string): boolean {
 }
 
 export function mergeSchema(a: any, b: any): boolean {
-    if ('$ref' in a || '$ref' in b) {
-        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-        a.$ref = b.$ref || a.$ref;
+    const aHasRef = Object.prototype.hasOwnProperty.call(a, '$ref');
+    const bHasRef = Object.prototype.hasOwnProperty.call(b, '$ref');
+    if (aHasRef || bHasRef) {
+        const aRef = aHasRef ? a.$ref : undefined;
+        const bRef = bHasRef ? b.$ref : undefined;
+        Object.defineProperty(a, '$ref', {
+            // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+            value: bRef || aRef,
+            writable: true,
+            enumerable: true,
+            configurable: true,
+        });
         return false;
     }
     Object.keys(b as object).forEach((key: string) => {
         const value = b[key];
-        if (a[key] != null && typeof value !== typeof a[key]) {
+        const destination = Object.prototype.hasOwnProperty.call(a, key)
+            ? a[key]
+            : undefined;
+        if (destination != null && typeof value !== typeof destination) {
             debug(`mergeSchema warning: type is mismatched, key=${key}`);
         }
+        let merged = value;
         if (Array.isArray(value)) {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-            a[key] = (a[key] ?? []).concat(value);
+            merged = (destination ?? []).concat(value);
         } else if (value != null && typeof value === 'object') {
-            a[key] ??= {};
-            mergeSchema(a[key], value);
-        } else {
-            a[key] = value;
+            merged = destination ?? {};
+            mergeSchema(merged, value);
         }
+        Object.defineProperty(a, key, {
+            value: merged,
+            writable: true,
+            enumerable: true,
+            configurable: true,
+        });
     });
     return true;
 }
