@@ -228,6 +228,23 @@ export function searchAllSubSchema(
             }
             addParameterSchema(Object.entries(obj), keys);
         }
+        // Resolve a local `$ref` to its parameter so `name`/`in` are available.
+        function resolveParameter(
+            item: ParameterOrReference,
+        ): Parameter | undefined {
+            if (!('$ref' in item) || !item.$ref.startsWith('#/')) {
+                return undefined;
+            }
+            const target = JsonPointer.get(
+                openApi,
+                JsonPointer.parse(item.$ref),
+            ) as ParameterOrReference | undefined;
+            return target != null &&
+                typeof target === 'object' &&
+                'in' in target
+                ? target
+                : undefined;
+        }
         function setSubIdToParameters(
             array: ParametersList | undefined,
             keys: string[],
@@ -241,7 +258,10 @@ export function searchAllSubSchema(
                         item: ParameterOrReference,
                         index: number,
                     ): [string, ParameterOrReference] => {
-                        const key = 'name' in item ? item.name : `${index}`;
+                        const key =
+                            'name' in item
+                                ? item.name
+                                : (resolveParameter(item)?.name ?? `${index}`);
                         return [key, item];
                     },
                 ),
@@ -273,6 +293,10 @@ export function searchAllSubSchema(
                 }
                 if ('$ref' in item) {
                     setSubId(item, keys.concat(key));
+                    const ref = resolveParameter(item);
+                    if (ref != null) {
+                        pushItem(ref.in, [key, ref]);
+                    }
                 }
                 // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
                 if ('type' in item && item.in !== undefined) {
