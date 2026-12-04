@@ -1547,9 +1547,13 @@ declare namespace Parameters {
 declare namespace Paths {
     namespace File {
         namespace Post {
+            export interface FormDataParameters {
+                file: Parameters.File;
+                note?: Parameters.Note;
+            }
             namespace Parameters {
-                export type $0 = Parameters.File;
-                export type $1 = Parameters.Note;
+                export type File = Parameters.File;
+                export type Note = Parameters.Note;
             }
             namespace Responses {
                 export type $200 = string;
@@ -1640,7 +1644,10 @@ declare namespace Paths {
 declare namespace Paths {
     namespace GetGeography {
         namespace Parameters {
-            export type $0 = Components.Parameters.GeographyId /* uuid */;
+            export type GeographyId = Components.Parameters.GeographyId /* uuid */;
+        }
+        export interface PathParameters {
+            geographyId: Parameters.GeographyId;
         }
         namespace Responses {
             export type $200 = /* Information about a geography */ Components.Schemas.Geography;
