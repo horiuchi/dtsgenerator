@@ -8,10 +8,13 @@ const debug = Debug('dtsgen');
 
 export default class ReferenceResolver {
     private readonly schemaCache = new Map<string, Schema>();
-    private readonly referenceCache = new Map<string, Schema | undefined>();
+    private readonly referenceCache = new Map<
+        string,
+        { id: SchemaId; schema?: Schema }
+    >();
 
     public dereference(refId: string): Schema {
-        const result = this.referenceCache.get(refId);
+        const result = this.referenceCache.get(refId)?.schema;
         if (result == null) {
             throw new Error('Target reference is not found: ' + refId);
         }
@@ -34,11 +37,11 @@ export default class ReferenceResolver {
         // debug('  referenceCache:');
         // debug(Array.from(this.referenceCache.keys()).join('\n'));
         const error: string[] = [];
-        for (const [key, schema] of this.referenceCache.entries()) {
+        for (const reference of this.referenceCache.values()) {
+            const { id, schema } = reference;
             if (schema != null) {
                 continue;
             }
-            const id = new SchemaId(key);
             const fileId = id.getFileId();
             let result = this.schemaCache.get(id.getAbsoluteId());
             if (result == null) {
@@ -66,7 +69,7 @@ export default class ReferenceResolver {
             }
             debug(`resolve reference: ref=[${id.getAbsoluteId()}]`);
             if (result != null) {
-                this.referenceCache.set(id.getAbsoluteId(), result);
+                reference.schema = result;
             } else {
                 if (id.existsJsonPointerHash()) {
                     const rootSchema = this.searchParentSchema(id);
@@ -83,7 +86,7 @@ export default class ReferenceResolver {
                     );
                     this.addSchema(targetSchema);
                     this.registerSchema(targetSchema);
-                    this.referenceCache.set(id.getAbsoluteId(), targetSchema);
+                    reference.schema = targetSchema;
                 } else {
                     error.push(
                         `The $ref target is not found: ${id.getAbsoluteId()}`,
@@ -146,7 +149,7 @@ export default class ReferenceResolver {
     private addReference(refId: SchemaId): void {
         if (!this.referenceCache.has(refId.getAbsoluteId())) {
             debug(` add reference: id=${refId.getAbsoluteId()}`);
-            this.referenceCache.set(refId.getAbsoluteId(), undefined);
+            this.referenceCache.set(refId.getAbsoluteId(), { id: refId });
         }
     }
 

@@ -1,4 +1,9 @@
-import * as url from 'url';
+import type * as url from 'url';
+import {
+    parseUriReference,
+    resolveUriReference,
+    toLegacyUrl,
+} from './uriReference';
 import { toTypeName } from './validateIdentifier';
 
 export default class SchemaId {
@@ -10,25 +15,23 @@ export default class SchemaId {
         public readonly inputId: string,
         parentIds?: string[],
     ) {
-        let absoluteId = url.resolve('', inputId);
+        let reference = parseUriReference(inputId);
         if (parentIds) {
             parentIds.forEach((parent: string) => {
                 if (parent) {
-                    absoluteId = url.resolve(parent, absoluteId);
+                    reference = resolveUriReference(
+                        resolveUriReference(
+                            parseUriReference(''),
+                            parseUriReference(parent),
+                        ),
+                        reference,
+                    );
                 }
             });
         }
-        if (!absoluteId.includes('#')) {
-            absoluteId += '#';
-        }
-        if (
-            !absoluteId.includes('://') &&
-            !absoluteId.startsWith('/') &&
-            !absoluteId.startsWith('#')
-        ) {
-            absoluteId = '/' + absoluteId;
-        }
-        this.id = url.parse(absoluteId);
+        this.id = toLegacyUrl(
+            resolveUriReference(parseUriReference(''), reference),
+        );
         this.absoluteId = this.id.href;
     }
 
