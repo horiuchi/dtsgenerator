@@ -297,11 +297,13 @@ export function searchAllSubSchema(
                     },
                 ),
                 keys,
+                true,
             );
         }
         function addParameterSchema(
             input: readonly [string, ParameterOrReference, string?][],
             keys: string[],
+            groupRefs = false,
         ): void {
             const map = new Map<string, [string, Parameter, string][]>();
             const pushItem = (key: string, po: [string, Parameter, string]) => {
@@ -324,7 +326,8 @@ export function searchAllSubSchema(
                 }
                 if ('$ref' in item) {
                     setSubId(item, keys.concat(key));
-                    const ref = resolveParameter(item);
+                    // only operation/path-item lists group refs, not components
+                    const ref = groupRefs ? resolveParameter(item) : undefined;
                     if (ref != null) {
                         pushItem(ref.in, [key, ref, prop]);
                     }

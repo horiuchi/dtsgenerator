@@ -16,7 +16,6 @@ declare namespace Components {
         PathId?: Parameters.PathId;
     }
     export interface QueryParameters {
-        Alias?: Parameters.Alias;
         Offset?: Parameters.Offset;
         Limit?: Parameters.Limit;
         NotAParameter?: Parameters.NotAParameter;
