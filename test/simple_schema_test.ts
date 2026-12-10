@@ -1657,4 +1657,33 @@ declare namespace Paths {
 `;
         assert.strictEqual(result, expected, result);
     });
+    it('ignores parameter refs that do not resolve to a parameter object', async () => {
+        const schema = {
+            openapi: '3.0.3',
+            info: { title: 'test', version: '1.0.0' },
+            paths: {
+                '/a': {
+                    get: {
+                        parameters: [
+                            { $ref: '#/components/parameters/NotAParameter' },
+                            { $ref: '#/components/parameters/CycleA' },
+                        ],
+                        responses: { '200': { description: 'OK' } },
+                    },
+                },
+            },
+            components: {
+                parameters: {
+                    NotAParameter: { type: 'number', in: 'query' },
+                    CycleA: { $ref: '#/components/parameters/CycleB' },
+                    CycleB: { $ref: '#/components/parameters/CycleA' },
+                },
+            },
+        } as unknown as JsonSchema;
+
+        const result = await dtsgenerator({ contents: [parseSchema(schema)] });
+        const paths = result.slice(result.indexOf('declare namespace Paths'));
+        assert.ok(!paths.includes('QueryParameters'), result);
+        assert.ok(!paths.includes('"0"'), result);
+    });
 });
