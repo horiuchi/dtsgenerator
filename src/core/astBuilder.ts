@@ -299,6 +299,9 @@ function getTypename(id: SchemaId, baseSchema: Schema): string[] {
             break;
         }
     }
+    // shortcut: only enclosing namespaces are checked, not a sibling namespace
+    // higher up (e.g. operationId `components` hiding `Components`); upgrade
+    // by resolving names against the full namespace tree.
     // An enclosing namespace with the same name hides a qualified target; output is
     // always global (`declare`), so reach it through `globalThis`.
     if (
