@@ -1552,8 +1552,8 @@ declare namespace Paths {
                 note?: Parameters.Note;
             }
             namespace Parameters {
-                export type File = Parameters.File;
-                export type Note = Parameters.Note;
+                export type File = globalThis.Parameters.File;
+                export type Note = globalThis.Parameters.Note;
             }
             namespace Responses {
                 export type $200 = string;
