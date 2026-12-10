@@ -284,18 +284,32 @@ export function buildTypeReferenceNode(
     return ts.factory.createTypeReferenceNode(node, undefined);
 }
 function getTypename(id: SchemaId, baseSchema: Schema): string[] {
-    const result = id.toNames();
-    const baseId = baseSchema.id;
-    const baseTypes = baseId.toNames().slice(0, -1);
+    const full = id.toNames();
+    const result = [...full];
+    const baseTypes = baseSchema.id.toNames().slice(0, -1);
+    let consumed = 0;
     for (const type of baseTypes) {
         if (result.length === 1) {
             break;
         }
         if (result[0] === type) {
             result.shift();
+            consumed++;
         } else {
             break;
         }
+    }
+    // shortcut: only enclosing namespaces are checked, not a sibling namespace
+    // higher up (e.g. operationId `components` hiding `Components`); upgrade
+    // by resolving names against the full namespace tree.
+    // An enclosing namespace with the same name hides a qualified target; output is
+    // always global (`declare`), so reach it through `globalThis`.
+    if (
+        result.length > 1 &&
+        result[0] != null &&
+        baseTypes.slice(consumed).includes(result[0])
+    ) {
+        return ['globalThis', ...full];
     }
     return result;
 }

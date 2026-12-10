@@ -1,0 +1,66 @@
+openapi: "3.0.0"
+info:
+  version: 1.0.0
+  title: Parameter reference edge cases
+paths:
+  /items/{id}:
+    # path-item level reference, shared by all operations
+    parameters:
+      - $ref: '#/components/parameters/TraceHeader'
+    get:
+      operationId: getItem
+      parameters:
+        # same name in different locations: a path `id` and a query `id`
+        - $ref: '#/components/parameters/PathId'
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: number
+        # chained reference: Alias -> Offset
+        - $ref: '#/components/parameters/Alias'
+        # siblings of a $ref are ignored (name and required are not used)
+        - $ref: '#/components/parameters/Limit'
+          name: other
+          required: true
+        # a header parameter
+        - $ref: '#/components/parameters/ApiKey'
+        # a target that is not a parameter object is left alone
+        - $ref: '#/components/parameters/NotAParameter'
+      responses:
+        '200':
+          description: OK
+components:
+  parameters:
+    PathId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    Alias:
+      $ref: '#/components/parameters/Offset'
+    Offset:
+      name: offset
+      in: query
+      schema:
+        type: integer
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+    ApiKey:
+      name: X-Api-Key
+      in: header
+      required: true
+      schema:
+        type: string
+    TraceHeader:
+      name: X-Trace-Id
+      in: header
+      schema:
+        type: string
+    NotAParameter:
+      type: number
+      in: query
