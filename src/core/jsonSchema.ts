@@ -228,22 +228,38 @@ export function searchAllSubSchema(
             }
             addParameterSchema(Object.entries(obj), keys);
         }
-        // Resolve a local `$ref` to its parameter so `name`/`in` are available.
-        function resolveParameter(
-            item: ParameterOrReference,
-        ): Parameter | undefined {
-            if (!('$ref' in item) || !item.$ref.startsWith('#/')) {
-                return undefined;
+        // Follow local `$ref`s (siblings of a `$ref` are ignored, as the
+        // OpenAPI spec requires) until a parameter object is reached.
+        function resolveParameter(item: unknown): Parameter | undefined {
+            const seen = new Set<unknown>();
+            let cur = item;
+            while (cur != null && typeof cur === 'object' && !seen.has(cur)) {
+                seen.add(cur);
+                if ('$ref' in cur) {
+                    if (
+                        typeof cur.$ref !== 'string' ||
+                        !cur.$ref.startsWith('#/')
+                    ) {
+                        return undefined;
+                    }
+                    try {
+                        cur = JsonPointer.get(
+                            openApi,
+                            JsonPointer.parse(cur.$ref),
+                        );
+                    } catch {
+                        return undefined;
+                    }
+                    continue;
+                }
+                return 'name' in cur &&
+                    typeof cur.name === 'string' &&
+                    'in' in cur &&
+                    typeof cur.in === 'string'
+                    ? (cur as Parameter)
+                    : undefined;
             }
-            const target = JsonPointer.get(
-                openApi,
-                JsonPointer.parse(item.$ref),
-            ) as ParameterOrReference | undefined;
-            return target != null &&
-                typeof target === 'object' &&
-                'in' in target
-                ? target
-                : undefined;
+            return undefined;
         }
         function setSubIdToParameters(
             array: ParametersList | undefined,
@@ -252,16 +268,31 @@ export function searchAllSubSchema(
             if (array == null) {
                 return;
             }
+            const resolved = array.map(resolveParameter);
+            // A parameter is identified by `name` + `in`: keep both when
+            // the same name is used in different locations.
+            const ins = new Map<string, Set<string>>();
+            for (const p of resolved) {
+                if (p != null) {
+                    const set = ins.get(p.name) ?? new Set<string>();
+                    ins.set(p.name, set.add(p.in));
+                }
+            }
             addParameterSchema(
                 array.map(
                     (
                         item: ParameterOrReference,
                         index: number,
-                    ): [string, ParameterOrReference] => {
-                        const key =
-                            'name' in item
-                                ? item.name
-                                : (resolveParameter(item)?.name ?? `${index}`);
+                    ): [string, ParameterOrReference, string?] => {
+                        const p = resolved[index];
+                        if (p != null) {
+                            const key =
+                                (ins.get(p.name)?.size ?? 0) > 1
+                                    ? `${p.name}_${p.in}`
+                                    : p.name;
+                            return [key, item, p.name];
+                        }
+                        const key = '$ref' in item ? `${index}` : item.name;
                         return [key, item];
                     },
                 ),
@@ -269,11 +300,11 @@ export function searchAllSubSchema(
             );
         }
         function addParameterSchema(
-            input: readonly [string, ParameterOrReference][],
+            input: readonly [string, ParameterOrReference, string?][],
             keys: string[],
         ): void {
-            const map = new Map<string, [string, Parameter][]>();
-            const pushItem = (key: string, po: [string, Parameter]) => {
+            const map = new Map<string, [string, Parameter, string][]>();
+            const pushItem = (key: string, po: [string, Parameter, string]) => {
                 let work = map.get(key);
                 if (work == null) {
                     work = [];
@@ -282,20 +313,20 @@ export function searchAllSubSchema(
                 work.push(po);
             };
 
-            for (const [key, item] of input) {
+            for (const [key, item, prop = key] of input) {
                 if ('schema' in item) {
                     setSubId(item.schema, keys.concat(key));
-                    pushItem(item.in, [key, item]);
+                    pushItem(item.in, [key, item, prop]);
                 }
                 if ('content' in item) {
                     setSubIdToMediaTypes(item.content, keys.concat(key));
-                    pushItem(item.in, [key, item]);
+                    pushItem(item.in, [key, item, prop]);
                 }
                 if ('$ref' in item) {
                     setSubId(item, keys.concat(key));
                     const ref = resolveParameter(item);
                     if (ref != null) {
-                        pushItem(ref.in, [key, ref]);
+                        pushItem(ref.in, [key, ref, prop]);
                     }
                 }
                 // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
@@ -304,7 +335,7 @@ export function searchAllSubSchema(
                         item as JsonSchemaDraft04.Schema,
                         keys.concat(key),
                     );
-                    pushItem(item.in, [key, item]);
+                    pushItem(item.in, [key, item, prop]);
                 }
             }
             for (const [key, params] of map) {
@@ -314,15 +345,15 @@ export function searchAllSubSchema(
         }
         function buildParameterSchema(
             inType: string,
-            params: [string, Parameter][],
+            params: [string, Parameter, string][],
             keys: string[],
         ): [string[], JsonSchemaObject] {
             const paths = keys
                 .slice(0, keys.length - 1)
                 .concat(inType + 'Parameters');
             const properties: Record<string, JsonSchemaDraft04.Schema> = {};
-            params.forEach(([key, _]) => {
-                properties[key] = {
+            params.forEach(([key, _, prop]) => {
+                properties[prop] = {
                     $ref: createId(keys.concat(key)),
                 };
             });
