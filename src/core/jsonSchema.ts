@@ -278,6 +278,45 @@ export function searchAllSubSchema(
                     ins.set(p.name, set.add(p.in));
                 }
             }
+            const clashes = (p: Parameter) => (ins.get(p.name)?.size ?? 0) > 1;
+            // Different keys can normalize to the same TypeScript name.
+            const typeName = (key: string) =>
+                new SchemaId(createId(keys.concat(key))).toNames().join('.');
+
+            // Inline parameters with an unambiguous name keep it as is.
+            const fixed = array.map((item, index) => {
+                const p = resolved[index];
+                if (p == null) {
+                    return '$ref' in item ? `${index}` : item.name;
+                }
+                return '$ref' in item || clashes(p) ? undefined : p.name;
+            });
+            const used = new Set(
+                fixed.flatMap((key) => (key == null ? [] : [typeName(key)])),
+            );
+            // Allocate the others around them: real names before suffixed
+            // ones, sorted so that declaration order does not matter.
+            const allocated = new Map<string, string>();
+            const idOf = (p: Parameter) => JSON.stringify([p.name, p.in]);
+            resolved
+                .filter((p, i): p is Parameter => p != null && fixed[i] == null)
+                .sort(
+                    (a, b) =>
+                        Number(clashes(a)) - Number(clashes(b)) ||
+                        idOf(a).localeCompare(idOf(b)),
+                )
+                .forEach((p) => {
+                    if (allocated.has(idOf(p))) {
+                        return;
+                    }
+                    const base = clashes(p) ? `${p.name}_${p.in}` : p.name;
+                    let key = base;
+                    for (let i = 2; used.has(typeName(key)); i++) {
+                        key = `${base}_${i}`;
+                    }
+                    used.add(typeName(key));
+                    allocated.set(idOf(p), key);
+                });
             addParameterSchema(
                 array.map(
                     (
@@ -285,15 +324,9 @@ export function searchAllSubSchema(
                         index: number,
                     ): [string, ParameterOrReference, string?] => {
                         const p = resolved[index];
-                        if (p != null) {
-                            const key =
-                                (ins.get(p.name)?.size ?? 0) > 1
-                                    ? `${p.name}_${p.in}`
-                                    : p.name;
-                            return [key, item, p.name];
-                        }
-                        const key = '$ref' in item ? `${index}` : item.name;
-                        return [key, item];
+                        const key =
+                            fixed[index] ?? allocated.get(idOf(p!)) ?? '';
+                        return [key, item, p?.name];
                     },
                 ),
                 keys,

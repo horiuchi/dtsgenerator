@@ -1,0 +1,55 @@
+openapi: 3.0.3
+info:
+    title: generated parameter names that collide with real ones
+    version: 1.0.0
+paths:
+    /suffix:
+        get:
+            operationId: suffix
+            parameters:
+                - $ref: '#/components/parameters/Id'
+                - { name: id, in: query, schema: { type: number } }
+                - { name: id_path, in: query, schema: { type: boolean } }
+            responses:
+                '200': { description: OK }
+    /several:
+        get:
+            operationId: several
+            parameters:
+                - { name: IdPath2, in: header, schema: { type: integer } }
+                - { name: id-query, in: query, schema: { type: boolean } }
+                - { name: id, in: query, schema: { type: number } }
+                - { name: ID.path, in: query, schema: { type: boolean } }
+                - $ref: '#/components/parameters/Id'
+            responses:
+                '200': { description: OK }
+    /refs:
+        get:
+            operationId: refs
+            parameters:
+                - $ref: '#/components/parameters/Underscore'
+                - $ref: '#/components/parameters/IdPathName'
+                - $ref: '#/components/parameters/Dash'
+                - $ref: '#/components/parameters/Id'
+                - { name: id, in: query, schema: { type: number } }
+            responses:
+                '200': { description: OK }
+components:
+    parameters:
+        Id:
+            name: id
+            in: path
+            required: true
+            schema: { type: string }
+        IdPathName:
+            name: idPath
+            in: query
+            schema: { type: integer }
+        Underscore:
+            name: a_b
+            in: query
+            schema: { type: string }
+        Dash:
+            name: a-b
+            in: query
+            schema: { type: number }
