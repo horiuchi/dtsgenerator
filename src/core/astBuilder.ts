@@ -266,7 +266,7 @@ export function buildTypeReferenceNode(
     schema: NormalizedSchema,
     currentSchema: Schema,
 ): ts.TypeReferenceNode {
-    const typeName = getTypename(schema.id, currentSchema);
+    const [typeName, shadowed] = getTypename(schema.id, currentSchema);
     let node: ts.EntityName | undefined;
     for (const name of typeName) {
         if (node == null) {
@@ -281,9 +281,44 @@ export function buildTypeReferenceNode(
     if (node == null) {
         throw new Error('TypeName array must not be empty.');
     }
-    return ts.factory.createTypeReferenceNode(node, undefined);
+    const reference = ts.factory.createTypeReferenceNode(node, undefined);
+    if (shadowed) {
+        shadowedReferences.add(reference);
+    }
+    return reference;
 }
-function getTypename(id: SchemaId, baseSchema: Schema): string[] {
+
+const shadowedReferences = new WeakSet<ts.Node>();
+
+// Must run after the post process plugins: they rename references by their
+// first segment, which a `globalThis.` prefix would hide from them.
+export const qualifyShadowedReferences: ts.TransformerFactory<ts.SourceFile> = (
+    context,
+) => {
+    const prefix = (name: ts.EntityName): ts.QualifiedName =>
+        ts.isIdentifier(name)
+            ? ts.factory.createQualifiedName(
+                  ts.factory.createIdentifier('globalThis'),
+                  name,
+              )
+            : ts.factory.createQualifiedName(prefix(name.left), name.right);
+    const visit = (node: ts.Node): ts.Node => {
+        const result = ts.visitEachChild(node, visit, context);
+        // plugins may have replaced the node, so look up the original one
+        return ts.isTypeReferenceNode(result) &&
+            shadowedReferences.has(ts.getOriginalNode(result))
+            ? ts.factory.updateTypeReferenceNode(
+                  result,
+                  prefix(result.typeName),
+                  result.typeArguments,
+              )
+            : result;
+    };
+    return (root) => ts.visitNode(root, visit, ts.isSourceFile);
+};
+
+// Returns the name segments, and whether they need `globalThis` to be reached.
+function getTypename(id: SchemaId, baseSchema: Schema): [string[], boolean] {
     const full = id.toNames();
     const result = [...full];
     const baseTypes = baseSchema.id.toNames().slice(0, -1);
@@ -309,9 +344,9 @@ function getTypename(id: SchemaId, baseSchema: Schema): string[] {
         result[0] != null &&
         baseTypes.slice(consumed).includes(result[0])
     ) {
-        return ['globalThis', ...full];
+        return [full, true];
     }
-    return result;
+    return [result, false];
 }
 
 export function addComment<T extends ts.Node>(

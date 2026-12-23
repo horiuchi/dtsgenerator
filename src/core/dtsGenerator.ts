@@ -56,7 +56,10 @@ export default class DtsGenerator {
         });
 
         const postProcess = await this.getPostProcess(plugins.post);
-        const result = ts.transform(file, postProcess);
+        const result = ts.transform(file, [
+            ...postProcess,
+            ast.qualifyShadowedReferences,
+        ]);
 
         const transformedNodes = result.transformed[0]!;
 
