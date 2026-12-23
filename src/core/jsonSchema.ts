@@ -349,14 +349,6 @@ export function searchAllSubSchema(
             };
 
             for (const [key, item, prop = key] of input) {
-                if ('schema' in item) {
-                    setSubId(item.schema, keys.concat(key));
-                    pushItem(item.in, [key, item, prop]);
-                }
-                if ('content' in item) {
-                    setSubIdToMediaTypes(item.content, keys.concat(key));
-                    pushItem(item.in, [key, item, prop]);
-                }
                 if ('$ref' in item) {
                     setSubId(item, keys.concat(key));
                     // only operation/path-item lists group refs, not components
@@ -364,6 +356,16 @@ export function searchAllSubSchema(
                     if (ref != null) {
                         pushItem(ref.in, [key, ref, prop]);
                     }
+                    // siblings of a `$ref` are ignored
+                    continue;
+                }
+                if ('schema' in item) {
+                    setSubId(item.schema, keys.concat(key));
+                    pushItem(item.in, [key, item, prop]);
+                }
+                if ('content' in item) {
+                    setSubIdToMediaTypes(item.content, keys.concat(key));
+                    pushItem(item.in, [key, item, prop]);
                 }
                 // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
                 if ('type' in item && item.in !== undefined) {

@@ -19,12 +19,20 @@ paths:
             type: number
         # chained reference: Alias -> Offset
         - $ref: '#/components/parameters/Alias'
-        # siblings of a $ref are ignored (name and required are not used)
+        # siblings of a $ref are ignored, including schema and content
         - $ref: '#/components/parameters/Limit'
           name: other
           required: true
+          in: header
+          schema:
+            type: string
         # a header parameter
         - $ref: '#/components/parameters/ApiKey'
+          in: header
+          content:
+            application/json:
+              schema:
+                type: string
         # a target that is not a parameter object is left alone
         - $ref: '#/components/parameters/NotAParameter'
       responses:
