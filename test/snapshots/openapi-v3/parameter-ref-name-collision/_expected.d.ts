@@ -17,8 +17,8 @@ declare namespace Components {
 declare namespace Paths {
     namespace Refs {
         namespace Parameters {
-            export type AB = Components.Parameters.Underscore;
-            export type AB2 = Components.Parameters.Dash;
+            export type AB = Components.Parameters.Dash;
+            export type AB2 = Components.Parameters.Underscore;
             export type IdPath = Components.Parameters.IdPathName;
             export type IdPath2 = Components.Parameters.Id;
             export type IdQuery = number;
@@ -27,9 +27,9 @@ declare namespace Paths {
             id: Parameters.IdPath2;
         }
         export interface QueryParameters {
-            a_b?: Parameters.AB;
+            a_b?: Parameters.AB2;
             idPath?: Parameters.IdPath;
-            "a-b"?: Parameters.AB2;
+            "a-b"?: Parameters.AB;
             id?: Parameters.IdQuery;
         }
         namespace Responses {

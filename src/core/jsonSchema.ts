@@ -303,7 +303,7 @@ export function searchAllSubSchema(
                 .sort(
                     (a, b) =>
                         Number(clashes(a)) - Number(clashes(b)) ||
-                        idOf(a).localeCompare(idOf(b)),
+                        (idOf(a) < idOf(b) ? -1 : 1),
                 )
                 .forEach((p) => {
                     if (allocated.has(idOf(p))) {
