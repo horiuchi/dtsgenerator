@@ -25,6 +25,7 @@ interface PluginConfig {
 
 export default class DtsGenerator {
     private resolver = new ReferenceResolver();
+    private referenceSchemas = new WeakMap<ts.TypeNode, NormalizedSchema>();
     private currentSchema!: NormalizedSchema;
     private contents: Schema[];
     constructor(contents: Schema[]) {
@@ -369,8 +370,121 @@ export default class DtsGenerator {
                 ),
             );
         }
+        const properties = result.filter(ts.isPropertySignature);
+        if (properties.length > 0) {
+            for (let i = 0; i < result.length; i++) {
+                const member = result[i]!;
+                if (
+                    i === 0 &&
+                    content.additionalProperties &&
+                    ts.isIndexSignatureDeclaration(member) &&
+                    properties.some(
+                        (property) =>
+                            !this.isIndexCompatible(
+                                property.questionToken
+                                    ? ts.factory.createUnionTypeNode([
+                                          property.type!,
+                                          ts.factory.createKeywordTypeNode(
+                                              ts.SyntaxKind.UndefinedKeyword,
+                                          ),
+                                      ])
+                                    : property.type!,
+                                member.type,
+                            ),
+                    )
+                ) {
+                    result[i] = ts.factory.updateIndexSignature(
+                        member,
+                        member.modifiers,
+                        member.parameters,
+                        ts.factory.createUnionTypeNode([
+                            member.type,
+                            ts.factory.createKeywordTypeNode(
+                                ts.SyntaxKind.UnknownKeyword,
+                            ),
+                        ]),
+                    );
+                }
+            }
+        }
         return result;
     }
+
+    // Prove common assignable cases without weakening named property types.
+    // For complex types we cannot prove compatible, allow unknown index values.
+    private isIndexCompatible(
+        source: ts.TypeNode,
+        target: ts.TypeNode,
+    ): boolean {
+        if (ts.isParenthesizedTypeNode(source)) {
+            return this.isIndexCompatible(source.type, target);
+        }
+        if (ts.isParenthesizedTypeNode(target)) {
+            return this.isIndexCompatible(source, target.type);
+        }
+        if (
+            target.kind === ts.SyntaxKind.AnyKeyword ||
+            target.kind === ts.SyntaxKind.UnknownKeyword ||
+            source.kind === ts.SyntaxKind.AnyKeyword ||
+            source.kind === ts.SyntaxKind.NeverKeyword
+        ) {
+            return true;
+        }
+        for (const node of [source, target]) {
+            const schema = this.referenceSchemas.get(node);
+            if (
+                schema &&
+                !schema.content.$ref &&
+                !schema.content.anyOf &&
+                !schema.content.oneOf &&
+                schema.content.type !== 'object' &&
+                schema.content.type !== 'array'
+            ) {
+                const resolved = this.generateLiteralTypeProperty(schema);
+                return node === source
+                    ? this.isIndexCompatible(resolved, target)
+                    : this.isIndexCompatible(source, resolved);
+            }
+        }
+        if (ts.isUnionTypeNode(source)) {
+            return source.types.every((type) =>
+                this.isIndexCompatible(type, target),
+            );
+        }
+        if (ts.isUnionTypeNode(target)) {
+            return target.types.some((type) =>
+                this.isIndexCompatible(source, type),
+            );
+        }
+        if (ts.isLiteralTypeNode(source)) {
+            const literal = source.literal;
+            if (
+                (ts.isStringLiteral(literal) &&
+                    target.kind === ts.SyntaxKind.StringKeyword) ||
+                ((ts.isNumericLiteral(literal) ||
+                    ts.isPrefixUnaryExpression(literal)) &&
+                    target.kind === ts.SyntaxKind.NumberKeyword) ||
+                ((literal.kind === ts.SyntaxKind.TrueKeyword ||
+                    literal.kind === ts.SyntaxKind.FalseKeyword) &&
+                    target.kind === ts.SyntaxKind.BooleanKeyword)
+            ) {
+                return true;
+            }
+        }
+        if (ts.isArrayTypeNode(source) && ts.isArrayTypeNode(target)) {
+            return this.isIndexCompatible(
+                source.elementType,
+                target.elementType,
+            );
+        }
+        const printer = ts.createPrinter({ removeComments: true });
+        const file = ts.createSourceFile('_.ts', '', config.target);
+        return (
+            printer.printNode(ts.EmitHint.Unspecified, source, file) ===
+            printer.printNode(ts.EmitHint.Unspecified, target, file)
+        );
+    }
+
     private generateTypeProperty(
         schema: NormalizedSchema,
         terminate = true,
@@ -388,6 +502,7 @@ export default class DtsGenerator {
                 refSchema,
                 false,
             );
+            this.referenceSchemas.set(node, refSchema);
             return node;
         }
         if (content.anyOf) {
