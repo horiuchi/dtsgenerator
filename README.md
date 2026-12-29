@@ -2,6 +2,8 @@
 
 TypeScript d.ts file generator from JSON Schema file or OpenAPI(Swagger) spec file.
 
+> **Maintenance resumed.** The v4 series modernizes the runtime and dependencies (Node.js 22+), and v4.0.3 includes a security fix for prototype pollution in schema merging. If dtsgenerator is part of your build, please consider [sponsoring its maintenance](https://github.com/sponsors/horiuchi).
+
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/horiuchi/dtsgenerator)
 [![nodejs version](https://img.shields.io/node/v/dtsgenerator.svg)](#)
 [![npm version](https://badge.fury.io/js/dtsgenerator.svg)](https://www.npmjs.com/package/dtsgenerator)
@@ -13,6 +15,7 @@ TypeScript d.ts file generator from JSON Schema file or OpenAPI(Swagger) spec fi
 
 ## Table of Contents
 
+- [Support](#support)
 - [Install](#install)
 - [Usage](#usage)
 - [Migration from v2](#migration-from-v2)
@@ -21,7 +24,23 @@ TypeScript d.ts file generator from JSON Schema file or OpenAPI(Swagger) spec fi
 - [ChangeLog](#changelog)
 - [License](#license)
 
+## Support
+
+dtsgenerator is maintained in spare time and used in many projects, often as a
+development dependency that quietly generates types in CI. Sponsorship helps
+keep it maintained: dependency updates, security fixes, issue triage, and
+reviewing contributions.
+
+- [Sponsor @horiuchi on GitHub Sponsors](https://github.com/sponsors/horiuchi)
+
+If your company depends on dtsgenerator, sponsorship is also a simple way to
+support the maintenance your build relies on.
+
 ## Install
+
+    npm install --save-dev dtsgenerator
+
+or, for one-off use:
 
     npm install -g dtsgenerator
 
@@ -144,6 +163,13 @@ Output debug message by [debug](https://www.npmjs.com/package/debug) library.
 
 ## ChangeLog
 
+### v4 series (2026)
+
+- v4.0.4: Dependency updates and replacement of deprecated URL parsing handling.
+- v4.0.3: Security fix for prototype pollution in schema merging. **Please update if you process untrusted schemas.**
+- v4.0.2: Fix literal type generation for object and array const/enum values, plus dependency updates.
+- v4.0.0: Node.js 22 or later is required. Dependencies and the plugin packages were modernized and released as new major versions.
+
 ### [v3.19.2](https://github.com/horiuchi/dtsgenerator/releases/tag/v3.19.2) (2024-06-11)
 
 - fixed:
@@ -183,4 +209,4 @@ Output debug message by [debug](https://www.npmjs.com/package/debug) library.
 
 `dtsgenerator` is licensed under the MIT license.
 
-Copyright &copy; 2016-2020, [Hiroki Horiuchi](mailto:horiuchi.g@gmail.com)
+Copyright &copy; 2016-2026, [Hiroki Horiuchi](mailto:horiuchi.g@gmail.com)
