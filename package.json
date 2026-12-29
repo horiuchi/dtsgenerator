@@ -42,6 +42,10 @@
     "bugs": {
         "url": "https://github.com/horiuchi/dtsgenerator/issues"
     },
+    "funding": {
+        "type": "github",
+        "url": "https://github.com/sponsors/horiuchi"
+    },
     "engines": {
         "node": "^22.22.2 || >=24.15.0"
     },
