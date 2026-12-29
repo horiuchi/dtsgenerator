@@ -12,7 +12,31 @@ const reservedFiles = [expectedFileName, configFileName];
 const skipTestFileName = '_skip_test';
 
 describe('Snapshot testing', () => {
+    const originalFetch = globalThis.fetch;
+
+    beforeEach(() => {
+        // Keep remote $refs intact, but resolve them from bundled fixtures.
+        globalThis.fetch = async (input) => {
+            assert.ok(typeof input === 'string');
+            assert.strictEqual(
+                input,
+                'http://json-schema.org/draft-04/schema#',
+                `Unexpected network fetch: ${input}`,
+            );
+            return new Response(
+                await fs.promises.readFile(
+                    path.join(
+                        fixturesDir,
+                        'json-schema-draft-04/schema/schema.json',
+                    ),
+                    'utf8',
+                ),
+            );
+        };
+    });
+
     afterEach(() => {
+        globalThis.fetch = originalFetch;
         clearToDefault();
     });
 

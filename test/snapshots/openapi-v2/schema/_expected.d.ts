@@ -4,8 +4,9 @@ declare namespace JsonSchemaOrg {
          * Core schema meta-schema
          */
         export interface Schema {
-            id?: string;
-            $schema?: string;
+            id?: string; // uri
+            $schema?: string; // uri
+            $ref?: string; // uri
             title?: string;
             description?: string;
             default?: any;
