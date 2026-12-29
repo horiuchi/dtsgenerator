@@ -1,0 +1,35 @@
+openapi: "3.0.0"
+info:
+  version: 1.0.0
+  title: Parameter references
+paths:
+  /pets/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Lang'
+    get:
+      operationId: findPetById
+      parameters:
+        - $ref: '#/components/parameters/PetId'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+components:
+  parameters:
+    PetId:
+      schema:
+        type: integer
+        format: int64
+      in: path
+      name: id
+      required: true
+    Limit:
+      schema:
+        type: integer
+      in: query
+      name: limit
+    Lang:
+      schema:
+        type: string
+      in: query
+      name: lang

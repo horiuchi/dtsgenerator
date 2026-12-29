@@ -1,5 +1,6 @@
 import assert from 'assert';
 import dtsgenerator from '../src/core';
+import { clearToDefault } from '../src/core/config';
 import { JsonSchemaDraft04 } from '../src/core/jsonSchemaDraft04';
 import { JsonSchemaDraft07 } from '../src/core/jsonSchemaDraft07';
 import { OpenApisV2 } from '../src/core/openApiV2';
@@ -1547,9 +1548,13 @@ declare namespace Parameters {
 declare namespace Paths {
     namespace File {
         namespace Post {
+            export interface FormDataParameters {
+                file: Parameters.File;
+                note?: Parameters.Note;
+            }
             namespace Parameters {
-                export type $0 = Parameters.File;
-                export type $1 = Parameters.Note;
+                export type File = globalThis.Parameters.File;
+                export type Note = globalThis.Parameters.Note;
             }
             namespace Responses {
                 export type $200 = string;
@@ -1559,6 +1564,40 @@ declare namespace Paths {
 }
 `;
         assert.strictEqual(result, expected, result);
+    });
+    it('lets replace-namespace rename references to shadowed namespaces', async () => {
+        const schema: JsonSchema = {
+            swagger: '2.0',
+            info: { version: '1.0.0', title: 'test' },
+            paths: {
+                '/file': {
+                    post: {
+                        parameters: [{ $ref: '#/parameters/File' }],
+                        responses: { '200': { description: 'OK' } },
+                    },
+                },
+            },
+            parameters: {
+                File: { in: 'formData', name: 'file', type: 'file' },
+            },
+        } as unknown as JsonSchema;
+
+        const result = await dtsgenerator({
+            contents: [parseSchema(schema)],
+            config: {
+                plugins: {
+                    '@dtsgenerator/replace-namespace': {
+                        map: [{ from: ['Parameters'], to: ['Renamed'] }],
+                    },
+                },
+            },
+        });
+        clearToDefault();
+        assert.ok(
+            result.includes('export type File = globalThis.Renamed.File;'),
+            result,
+        );
+        assert.ok(!result.includes('globalThis.Parameters'), result);
     });
     it('support components property in OpenAPI v3', async () => {
         const schema: OpenApisV3.SchemaJson = {
@@ -1640,7 +1679,10 @@ declare namespace Paths {
 declare namespace Paths {
     namespace GetGeography {
         namespace Parameters {
-            export type $0 = Components.Parameters.GeographyId /* uuid */;
+            export type GeographyId = Components.Parameters.GeographyId /* uuid */;
+        }
+        export interface PathParameters {
+            geographyId: Parameters.GeographyId;
         }
         namespace Responses {
             export type $200 = /* Information about a geography */ Components.Schemas.Geography;
@@ -1649,5 +1691,34 @@ declare namespace Paths {
 }
 `;
         assert.strictEqual(result, expected, result);
+    });
+    it('ignores parameter refs that do not resolve to a parameter object', async () => {
+        const schema = {
+            openapi: '3.0.3',
+            info: { title: 'test', version: '1.0.0' },
+            paths: {
+                '/a': {
+                    get: {
+                        parameters: [
+                            { $ref: '#/components/parameters/NotAParameter' },
+                            { $ref: '#/components/parameters/CycleA' },
+                        ],
+                        responses: { '200': { description: 'OK' } },
+                    },
+                },
+            },
+            components: {
+                parameters: {
+                    NotAParameter: { type: 'number', in: 'query' },
+                    CycleA: { $ref: '#/components/parameters/CycleB' },
+                    CycleB: { $ref: '#/components/parameters/CycleA' },
+                },
+            },
+        } as unknown as JsonSchema;
+
+        const result = await dtsgenerator({ contents: [parseSchema(schema)] });
+        const paths = result.slice(result.indexOf('declare namespace Paths'));
+        assert.ok(!paths.includes('QueryParameters'), result);
+        assert.ok(!paths.includes('"0"'), result);
     });
 });
