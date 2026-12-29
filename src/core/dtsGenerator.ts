@@ -334,6 +334,17 @@ export default class DtsGenerator {
                     baseSchema.content.required,
                     false,
                 );
+                if (schema.content.$ref && node.type) {
+                    const comments = ts.getSyntheticLeadingComments(node.type);
+                    if (
+                        comments?.some((comment) =>
+                            comment.text.startsWith('*'),
+                        )
+                    ) {
+                        ts.setSyntheticLeadingComments(node, comments);
+                        ts.setSyntheticLeadingComments(node.type, undefined);
+                    }
+                }
                 result.push(
                     ast.addOptionalInformation(
                         ast.addComment(node, schema, true),
