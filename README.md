@@ -165,6 +165,7 @@ Output debug message by [debug](https://www.npmjs.com/package/debug) library.
 
 ### v4 series (2026)
 
+- v4.0.5 (2026-12-30): Fix additionalProperties conflicts (#525) and referenced property JSDoc (#545), add LICENSE/SECURITY files, improve README and sponsorship links, remove external test dependencies, and make Coveralls non-blocking.
 - v4.0.4: Dependency updates and replacement of deprecated URL parsing handling.
 - v4.0.3: Security fix for prototype pollution in schema merging. **Please update if you process untrusted schemas.**
 - v4.0.2: Fix literal type generation for object and array const/enum values, plus dependency updates.
