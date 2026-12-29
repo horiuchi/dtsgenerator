@@ -9,7 +9,7 @@ declare namespace JsonSchemaOrg {
             ut?: Patterns.Definitions.UnionTuple;
             at?: Patterns.Definitions.ArrayTypes;
             nt?: Patterns.Definitions.NestedTypes;
-            ct?: /**
+            /**
              * comment test type.
              * description comment.
              * example:
@@ -19,7 +19,7 @@ declare namespace JsonSchemaOrg {
              *     p3: [ false, 1.23, 'tuple' ],
              *   }
              */
-            Patterns.Definitions.CommentTest;
+            ct?: Patterns.Definitions.CommentTest;
             ta?: Patterns.Definitions.TypeAlias;
             array?: Patterns.Definitions.TypeArray;
             const?: Patterns.Definitions.MathPi | Patterns.Definitions.IsDebug | Patterns.Definitions.IsTest | Patterns.Definitions.ProjectName;

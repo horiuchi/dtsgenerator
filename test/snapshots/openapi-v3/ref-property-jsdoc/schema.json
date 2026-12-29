@@ -1,0 +1,22 @@
+{
+    "openapi": "3.0.3",
+    "info": { "title": "Reference comments", "version": "1.0.0" },
+    "paths": {},
+    "components": {
+        "schemas": {
+            "ResourceId": {
+                "type": "string",
+                "format": "uuid",
+                "description": "Resource ID",
+                "example": "21c6492a-77ab-4ae0-a709-d6bc54ce2693"
+            },
+            "Resource": {
+                "type": "object",
+                "required": ["resourceId"],
+                "properties": {
+                    "resourceId": { "$ref": "#/components/schemas/ResourceId" }
+                }
+            }
+        }
+    }
+}

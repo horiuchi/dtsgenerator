@@ -1,0 +1,21 @@
+{
+    "openapi": "3.0.3",
+    "info": { "title": "Problem details", "version": "1.0.0" },
+    "paths": {},
+    "components": {
+        "schemas": {
+            "MicrosoftAspNetCoreMvcProblemDetails": {
+                "type": "object",
+                "required": ["type", "title", "status", "detail", "instance"],
+                "properties": {
+                    "type": { "type": "string" },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer", "format": "int32", "nullable": true },
+                    "detail": { "type": "string" },
+                    "instance": { "type": "string" }
+                },
+                "additionalProperties": { "type": "object", "additionalProperties": false }
+            }
+        }
+    }
+}

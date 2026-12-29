@@ -4,43 +4,43 @@ declare namespace Schema {
      * News data API
      */
     export interface News {
-        id?: /**
+        /**
          * unique id of news article
          * example:
          * 1
          */
-        News.Definitions.Id;
-        title: /**
+        id?: News.Definitions.Id;
+        /**
          * article's title
          * example:
          * Activities in Full Swing at U.S.
          */
-        News.Definitions.Title;
-        time: /**
+        title: News.Definitions.Title;
+        /**
          * article's date
          * example:
          * June 09, 2014
          */
-        News.Definitions.Time;
-        detail: /**
+        time: News.Definitions.Time;
+        /**
          * article's detail text ( is linefeed character.)
          * example:
          *  line1.
          * line2.
          */
-        News.Definitions.Detail;
-        imageUrl?: /**
+        detail: News.Definitions.Detail;
+        /**
          * article's image url
          * example:
          * http://image.example.com/images/logo_bug_2013_thumb_20140604144404730.jpg
          */
-        News.Definitions.ImageUrl /* uri */;
-        detailUrl?: /**
+        imageUrl?: News.Definitions.ImageUrl /* uri */;
+        /**
          * article's page url for hs
          * example:
          * http://www.example.com/static/news/201406140001.html
          */
-        News.Definitions.DetailUrl /* uri */;
+        detailUrl?: News.Definitions.DetailUrl /* uri */;
         createdAt?: /* when news was created */ News.Definitions.CreatedAt;
         updatedAt?: /* when news was updated */ News.Definitions.UpdatedAt;
     }
