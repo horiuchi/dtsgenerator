@@ -2,6 +2,37 @@
 
 ## v3
 
+### [v3.19.2](https://github.com/horiuchi/dtsgenerator/releases/tag/v3.19.2) (2024-06-11)
+
+- fixed:
+  - Support a negative number by #566. Thank you @maximebiloe :+1:
+
+### [v3.19.1](https://github.com/horiuchi/dtsgenerator/releases/tag/v3.19.1) (2023-08-25)
+
+- features:
+  - Update plugins for new TypeScript AST.
+  - Changed supported Node.js version to 16 or later. Also, we have confirmed that it works with Node.js v20.
+
+### [v3.18.0](https://github.com/horiuchi/dtsgenerator/releases/tag/v3.18.0) (2023-03-02)
+
+- features:
+  - Support 'application/json' with parameter media type for #551. Thank you @denizkenan :+1:
+
+### [v3.17.0](https://github.com/horiuchi/dtsgenerator/releases/tag/v3.17.0) (2023-02-21)
+
+- features:
+  - Return exit code 1 when error occurs by #549. Thank you @lhotamir :+1:
+
+### [v3.16.2](https://github.com/horiuchi/dtsgenerator/releases/tag/v3.16.2) (2022-12-20)
+
+- fixed:
+  - Fix to remove deprecated decorators parameters for #547. Thank you @mcollina :+1:
+
+### [v3.16.0](https://github.com/horiuchi/dtsgenerator/releases/tag/v3.16.0) (2022-06-10)
+
+- features:
+  - Support 'image/*' media types for #539. Thank you @Geloosa :+1:
+
 ### [v3.15.1](https://github.com/horiuchi/dtsgenerator/releases/tag/v3.15.1) (2022-03-10)
 
 - fixed:
