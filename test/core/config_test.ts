@@ -27,6 +27,12 @@ describe('show config test', () => {
         clearToDefault();
     });
 
+    it('shows module output mode', async () => {
+        setConfig({ outputMode: 'module' });
+        await showConfig('module', config);
+        assert.match(content, /outputMode: module/);
+    });
+
     it('no config test', async () => {
         setConfig({});
         await showConfig('no_config', config);
@@ -38,6 +44,7 @@ ConfigFile: "not set"
 Config:
   input:
   target: ESNext
+  outputMode: global
   plugins:
 
 Plugins: count=0
@@ -91,6 +98,7 @@ Config:
     stdin: true
   outputFile: "output.d.ts"
   target: ES2015
+  outputMode: global
   plugins:
     @dtsgenerator/do-nothing: false
     @dtsgenerator/single-quote: true
@@ -132,6 +140,7 @@ ConfigFile: "not set"
 Config:
   input:
   target: ${name}
+  outputMode: global
   plugins:
 
 Plugins: count=0

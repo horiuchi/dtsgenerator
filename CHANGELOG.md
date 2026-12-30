@@ -1,5 +1,10 @@
 # ChangeLog
 
+## Unreleased
+
+- features:
+  - Add opt-in `outputMode: "module"` and `--output-mode module` for exported namespace and type declarations (#538). The default global output is unchanged.
+
 ## v3
 
 ### [v3.19.2](https://github.com/horiuchi/dtsgenerator/releases/tag/v3.19.2) (2024-06-11)

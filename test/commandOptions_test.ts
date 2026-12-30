@@ -26,6 +26,7 @@ Options:
   -t, --target <version>  Specify ECMAScript target version: 'ES3', 'ES5', 'ES2015', 'ES2016', 'ES2017', 'ES2018', 'ES2019', 'ES2020', or 'ESNEXT' (default).
   --info                  for developer mode. output loaded config and plugin details only.
   --output-ast            output TypeScript AST instead of d.ts file.
+  --output-mode <mode>    set declaration output mode. (choices: "global", "module")
   -h, --help              display help for command
 
 Examples:
@@ -46,9 +47,19 @@ describe('command options test', () => {
         clear();
     });
 
+    for (const mode of ['global', 'module']) {
+        it(`parses output mode ${mode} and clears it`, () => {
+            initialize(['node', 'script.js', '--output-mode', mode]);
+            assert.strictEqual(opts.outputMode, mode);
+            clear();
+            assert.strictEqual(opts.outputMode, undefined);
+        });
+    }
+
     it('should parse arguments 1', () => {
         initialize(['node', 'script.js']);
 
+        assert.strictEqual(opts.outputMode, undefined);
         assert.strictEqual(opts.configFile, undefined);
         assert.deepStrictEqual(opts.files, []);
         assert.deepStrictEqual(opts.urls, []);
@@ -74,6 +85,7 @@ describe('command options test', () => {
             'file3.json',
         ]);
 
+        assert.strictEqual(opts.outputMode, undefined);
         assert.strictEqual(opts.configFile, undefined);
         assert.deepStrictEqual(opts.files, [
             './file1.json',
@@ -98,6 +110,7 @@ describe('command options test', () => {
             './path/input2.json',
         ]);
 
+        assert.strictEqual(opts.outputMode, undefined);
         assert.strictEqual(opts.configFile, undefined);
         assert.deepStrictEqual(opts.files, [
             './input1.json',
@@ -120,6 +133,7 @@ describe('command options test', () => {
             'https://example.com/schema.json',
         ]);
 
+        assert.strictEqual(opts.outputMode, undefined);
         assert.strictEqual(opts.configFile, undefined);
         assert.deepStrictEqual(opts.files, []);
         assert.deepStrictEqual(opts.urls, ['https://example.com/schema.json']);
@@ -187,6 +201,7 @@ describe('command options test', () => {
             './path/input2.json',
         ]);
 
+        assert.strictEqual(opts.outputMode, undefined);
         assert.strictEqual(opts.configFile, undefined);
         assert.deepStrictEqual(opts.files, [
             './input1.json',

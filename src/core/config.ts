@@ -1,12 +1,15 @@
 import { ScriptTarget } from 'typescript';
 import { Plugin, loadPlugin } from './type';
 
+export type OutputMode = 'global' | 'module';
+
 export interface Config {
     configFile?: string;
     input: InputConfig;
     outputFile?: string;
     target: ScriptTarget;
     outputAST: boolean;
+    outputMode?: OutputMode;
 
     plugins: Record<string, boolean | Record<string, unknown>>;
 }
@@ -31,13 +34,29 @@ const defaultConfig: Config = {
     outputFile: undefined,
     target: ScriptTarget.Latest,
     outputAST: false,
+    outputMode: 'global',
     plugins: {},
 };
 
 let config: Config = Object.assign({}, defaultConfig);
 
 export function setConfig(input: PartialConfig): void {
-    config = Object.assign(config, input);
+    // Only undefined means unspecified; null must be rejected.
+    const outputMode = resolveOutputMode(
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+        input.outputMode === undefined ? config.outputMode : input.outputMode,
+    );
+    config = Object.assign(config, input, { outputMode });
+}
+
+export function resolveOutputMode(value: unknown): OutputMode {
+    if (value === undefined) {
+        return 'global';
+    }
+    if (value === 'global' || value === 'module') {
+        return value;
+    }
+    throw new Error('Invalid outputMode: expected "global" or "module".');
 }
 
 export function clearToDefault(): void {
@@ -67,6 +86,7 @@ export async function showConfig(version: string, c: Config): Promise<void> {
     if (c.outputAST) {
         console.log('  outputAST: true');
     }
+    console.log('  outputMode: ' + resolveOutputMode(c.outputMode));
     console.log('  plugins:');
     for (const [name, option] of Object.entries(c.plugins)) {
         console.log(`    ${name}: ${JSON.stringify(option)}`);

@@ -2,8 +2,9 @@ import Debug from 'debug';
 import * as ts from 'typescript';
 import { tilde } from '../jsonPointer';
 import * as ast from './astBuilder';
-import config from './config';
+import config, { resolveOutputMode } from './config';
 import { getSubSchema, NormalizedSchema } from './jsonSchema';
+import { createModuleOutputTransformer } from './outputMode';
 import ReferenceResolver from './referenceResolver';
 import {
     Plugin,
@@ -33,6 +34,7 @@ export default class DtsGenerator {
     }
 
     public async generate(): Promise<string> {
+        const outputMode = resolveOutputMode(config.outputMode);
         const plugins = await this.getPlugins();
         const preProcess = await this.getPreProcess(plugins.pre);
         for (const p of preProcess) {
@@ -43,8 +45,11 @@ export default class DtsGenerator {
         this.contents.forEach((schema) => this.resolver.registerSchema(schema));
         await this.resolver.resolve();
 
-        const tree = buildTypeTree(this.resolver.getAllRegisteredSchema());
-        const root = this.walk(tree);
+        const schemas = [...this.resolver.getAllRegisteredSchema()];
+        const root =
+            outputMode === 'module' && schemas.length === 0
+                ? []
+                : this.walk(buildTypeTree(schemas.values()));
         const file = ts.createSourceFile(
             '_.d.ts',
             '',
@@ -57,6 +62,9 @@ export default class DtsGenerator {
         });
 
         const postProcess = await this.getPostProcess(plugins.post);
+        if (outputMode === 'module') {
+            postProcess.push(createModuleOutputTransformer());
+        }
         const result = ts.transform(file, postProcess);
 
         const transformedNodes = result.transformed[0]!;

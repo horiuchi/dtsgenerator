@@ -5,7 +5,7 @@ import { HttpProxyAgent } from 'http-proxy-agent';
 import { HttpsProxyAgent } from 'https-proxy-agent';
 import { ScriptTarget } from 'typescript';
 import { CommandOptions, defaultConfigFile } from './commandOptions';
-import { PartialConfig } from './core/config';
+import { PartialConfig, resolveOutputMode } from './core/config';
 
 export function readStream(
     stream: NodeJS.ReadableStream,
@@ -89,6 +89,13 @@ export function readConfig(options: CommandOptions): PartialConfig {
             );
         }
     }
+
+    // Validate outside the file-loading catch so invalid settings are not ignored.
+    resolveOutputMode(pc.outputMode);
+    if (options.outputMode !== undefined) {
+        pc.outputMode = options.outputMode;
+    }
+    resolveOutputMode(pc.outputMode);
 
     pc.input ??= {
         files: [],

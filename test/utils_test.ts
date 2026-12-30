@@ -1,7 +1,10 @@
 import assert from 'assert';
 import * as fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { ScriptTarget } from 'typescript';
 import { CommandOptions } from '../src/commandOptions';
+import { OutputMode } from '../src/core/config';
 import {
     buildProxyOptions,
     globFiles,
@@ -174,5 +177,50 @@ describe('root utils test', () => {
                 });
             });
         });
+    });
+});
+
+describe('output mode config precedence', () => {
+    let directory: string;
+    beforeEach(() => {
+        directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dtsgen-538-'));
+    });
+    afterEach(() => {
+        fs.rmSync(directory, { recursive: true, force: true });
+    });
+    for (const fileMode of [undefined, 'global', 'module'] as const) {
+        for (const cliMode of [undefined, 'global', 'module'] as const) {
+            it(`config=${fileMode}, CLI=${cliMode}`, () => {
+                const options = new CommandOptions();
+                options.configFile = path.join(directory, 'config.json');
+                fs.writeFileSync(
+                    options.configFile,
+                    JSON.stringify({ outputMode: fileMode }),
+                );
+                options.outputMode = cliMode;
+                assert.strictEqual(
+                    readConfig(options).outputMode,
+                    cliMode ?? fileMode,
+                );
+            });
+        }
+    }
+    for (const value of [null, true, false, 1, '', 'MODULE', 'other']) {
+        it(`rejects invalid config mode ${JSON.stringify(value)}`, () => {
+            const options = new CommandOptions();
+            options.configFile = path.join(directory, 'config.json');
+            fs.writeFileSync(
+                options.configFile,
+                JSON.stringify({ outputMode: value }),
+            );
+            assert.throws(() => readConfig(options), /Invalid outputMode/);
+        });
+    }
+    it('rejects invalid programmatic command options', () => {
+        const options = new CommandOptions();
+        options.configFile = path.join(directory, 'config.json');
+        fs.writeFileSync(options.configFile, '{}');
+        options.outputMode = 'invalid' as OutputMode;
+        assert.throws(() => readConfig(options), /Invalid outputMode/);
     });
 });

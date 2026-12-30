@@ -4,9 +4,14 @@ import { Schema } from './type';
 
 export { default as SchemaId } from './schemaId';
 export * from './type';
+export type { OutputMode } from './config';
 
 export interface Options {
     contents: Schema[];
+    /**
+     * Use `{ outputMode: 'module' }` to export declarations for named type imports.
+     * Omitted settings retain the current process configuration.
+     */
     config?: Partial<Config>;
 }
 
