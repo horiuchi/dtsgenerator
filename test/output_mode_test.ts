@@ -83,6 +83,115 @@ describe('output mode integration', function () {
         );
     });
     for (const mode of ['global', 'module'] as const) {
+        for (const entry of [
+            {
+                name: 'local named export',
+                exports: [{ specifiers: [{ local: 'Foo' }] }],
+                aliases: '',
+            },
+            {
+                name: 'aliased export',
+                exports: [{ specifiers: [{ local: 'Foo', exported: 'Bar' }] }],
+                aliases:
+                    'const bar: Bar.Inner.Item = {}; const alias: Bar = {};',
+            },
+            {
+                name: 'multiple declarations and mixed aliases',
+                exports: [
+                    {
+                        specifiers: [
+                            { local: 'Foo' },
+                            { local: 'Id' },
+                            { local: 'Foo', exported: 'Bar' },
+                            { local: 'Baz', exported: 'Qux' },
+                        ],
+                    },
+                ],
+                aliases:
+                    'const bar: Bar.Inner.Item = {}; const qux: Qux.Item = { ref: bar };',
+            },
+            {
+                name: 'type-only export statements',
+                exports: [
+                    { typeOnly: true, specifiers: [{ local: 'Foo' }] },
+                    {
+                        typeOnly: true,
+                        specifiers: [
+                            { local: 'Id' },
+                            { local: 'Foo', exported: 'Bar' },
+                        ],
+                    },
+                ],
+                aliases: 'const bar: Bar.Inner.Item = {};',
+            },
+            {
+                name: 'type-only specifiers and explicit same-name aliases',
+                exports: [
+                    {
+                        specifiers: [
+                            { local: 'Foo', exported: 'Foo' },
+                            { local: 'Id', typeOnly: true },
+                            { local: 'Foo', exported: 'Bar', typeOnly: true },
+                        ],
+                    },
+                ],
+                aliases: 'const bar: Bar.Inner.Item = {};',
+            },
+        ]) {
+            it(`type-checks plugin ${entry.name} in ${mode}`, async () => {
+                const output = await dtsgenerator({
+                    contents: contents(),
+                    config: {
+                        outputMode: mode,
+                        plugins: {
+                            [path.join(
+                                __dirname,
+                                'fixtures/localNamedExports',
+                            )]: {
+                                prepend: entry.exports.length > 1,
+                                exports: entry.exports,
+                            },
+                        },
+                    },
+                });
+                const exported = entry.exports.flatMap((statement) =>
+                    statement.specifiers.map((specifier) =>
+                        'exported' in specifier
+                            ? specifier.exported
+                            : specifier.local,
+                    ),
+                );
+                const imports = [
+                    ...new Set([
+                        ...(mode === 'module' ? ['Foo', 'Baz', 'Id'] : []),
+                        ...exported,
+                    ]),
+                ].join(', ');
+                const foo =
+                    mode === 'module' || exported.includes('Foo')
+                        ? 'Foo'
+                        : 'Bar';
+                assert.deepStrictEqual(
+                    diagnostics({
+                        'types.d.ts': output,
+                        'consumer.ts': `import type { ${imports} } from './types';
+                            const foo: ${foo} = {}; const item: ${foo}.Inner.Item = {};
+                            ${mode === 'module' ? 'const baz: Baz.Item = { ref: item }; const id: Id = "id";' : ''}
+                            ${entry.aliases}`,
+                    }),
+                    [],
+                );
+                if (mode === 'module') {
+                    assert.match(output, /export interface Foo/);
+                    assert.match(output, /export declare namespace Foo/);
+                    assert.match(output, /export type Id/);
+                    assert.doesNotMatch(output, /export \{ Foo \};/);
+                } else {
+                    assert.match(output, /declare interface Foo/);
+                    assert.doesNotMatch(output, /export interface Foo/);
+                }
+            });
+        }
         it(`checks mixed declarations, nested references and declaration merging in ${mode}`, async () => {
             const output = await dtsgenerator({
                 contents: contents(),
@@ -121,6 +230,71 @@ describe('output mode integration', function () {
             }
         });
     }
+    for (const typeOnly of ['none', 'statement', 'specifier'] as const) {
+        for (const prepend of [false, true]) {
+            for (const outputAST of [false, true]) {
+                it(`rejects plugin alias conflicts, typeOnly=${typeOnly}, prepend=${prepend}, outputAST=${outputAST}`, async () => {
+                    await assert.rejects(
+                        dtsgenerator({
+                            contents: [
+                                ...contents(),
+                                parseSchema({ id: '/bar', type: 'object' }),
+                            ],
+                            config: {
+                                outputMode: 'module',
+                                outputAST,
+                                plugins: {
+                                    [path.join(
+                                        __dirname,
+                                        'fixtures/localNamedExports',
+                                    )]: {
+                                        prepend,
+                                        exports: [
+                                            {
+                                                typeOnly:
+                                                    typeOnly === 'statement',
+                                                specifiers: [
+                                                    {
+                                                        local: 'Foo',
+                                                        exported: 'Bar',
+                                                        typeOnly:
+                                                            typeOnly ===
+                                                            'specifier',
+                                                    },
+                                                ],
+                                            },
+                                        ],
+                                    },
+                                },
+                            },
+                        }),
+                        /outputMode "module".*"Foo" as "Bar".*conflicts with generated named export "Bar"/,
+                    );
+                });
+            }
+        }
+    }
+    it('preserves plugin aliases in global mode when a declaration shares the public name', async () => {
+        const output = await dtsgenerator({
+            contents: [
+                ...contents(),
+                parseSchema({ id: '/bar', type: 'object' }),
+            ],
+            config: {
+                outputMode: 'global',
+                plugins: {
+                    [path.join(__dirname, 'fixtures/localNamedExports')]: {
+                        exports: [
+                            { specifiers: [{ local: 'Foo', exported: 'Bar' }] },
+                        ],
+                    },
+                },
+            },
+        });
+        assert.match(output, /declare interface Bar/);
+        assert.match(output, /export \{ Foo as Bar \};/);
+        assert.deepStrictEqual(diagnostics({ 'types.d.ts': output }), []);
+    });
     for (const to of [[], ['Renamed'], ['Renamed', 'Deep']]) {
         for (const reverse of [false, true]) {
             it(`applies final exports after namespace mapping ${JSON.stringify(to)}, reverse=${reverse}`, async () => {

@@ -52,10 +52,25 @@ Namespace renaming, removal, hierarchy changes and merging remain the role of
 including interfaces and aliases moved to the root. Other plugin transformations,
 including single quotes and comments, are preserved.
 
-Plugin imports, export statements and default exports are retained. Combining a
-plugin's `export =` assignment with the generated named exports is an error because
-TypeScript does not allow that combination. Classes, enums and variables are not
-automatically exported by this feature.
+Plugin imports, export statements and default exports are retained, except for
+redundant local named export specifiers in module mode. Once a declaration is
+directly exported, its same-name specifier is removed to avoid TypeScript export
+conflicts (TS2484): `export { Foo };` becomes `export {};`, while
+`export { Foo, Foo as Bar, Id };` retains `Foo as Bar` when `Foo` and `Id` are
+directly exported. This also applies to type-only exports and explicit same-name
+aliases such as `Foo as Foo`. Non-conflicting aliases, exports of imported or
+other plugin declarations, and re-exports with a module specifier are preserved.
+Global mode leaves these export lists unchanged.
+
+In module mode, a local export alias whose public name conflicts with a generated
+named export is an explicit error. For example, if both `Foo` and `Bar` are
+generated declarations, a plugin's `export { Foo as Bar };` fails rather than
+omitting either export. The error identifies the local name and the conflicting
+public name. This applies to type-only export statements and specifiers as well.
+
+Combining a plugin's `export =` assignment with the generated named exports is an
+error because TypeScript does not allow that combination. Classes, enums and
+variables are not automatically exported by this feature.
 
 `declare global` and string-named `declare module "x"` nodes are left untouched.
 Making their containing file an external module can change their meaning (for

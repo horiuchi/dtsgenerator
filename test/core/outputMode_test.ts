@@ -55,6 +55,85 @@ describe('module output transformer', () => {
         );
         result.dispose();
     });
+    it('removes only redundant local specifiers and preserves comments and aliases', () => {
+        const { text } = transform(`import type { Imported } from './external';
+            /** Keep exports */
+            export { Foo, Foo as Foo, Foo as Bar, Id, Space, Imported, Other };
+            export { Foo as ExternalFoo } from './external';
+            export * from './external';
+            export * as External from './external';
+            export { Foo } from './external';
+            interface Foo {}
+            type Id = string;
+            declare namespace Space { interface Inner {} }
+            declare class Other {}
+            declare namespace Nested { interface Inner {} export { Inner }; }
+            export type { Foo, Id as Key };
+            export default interface DefaultType {}
+            export { DefaultType };`);
+        assert.match(text, /\/\*\* Keep exports \*\//);
+        assert.match(text, /export \{ Foo as Bar, Imported, Other \};/);
+        assert.match(
+            text,
+            /export \{ Foo as ExternalFoo \} from '.\/external';/,
+        );
+        assert.match(text, /export \{ Foo \} from '.\/external';/);
+        assert.match(text, /export \* from '.\/external';/);
+        assert.match(text, /export \* as External from '.\/external';/);
+        assert.match(text, /export \{ Inner \};/);
+        assert.match(text, /export type \{ Id as Key \};/);
+        assert.match(text, /export \{ DefaultType \};/);
+        assert.strictEqual(transform(text).text, text);
+    });
+    for (const declaration of [
+        'interface Bar {}',
+        'type Bar = string;',
+        'declare namespace Bar {}',
+    ]) {
+        for (const exports of [
+            'export { Foo as Bar };',
+            'export type { Foo as Bar };',
+            'export { type Foo as Bar };',
+        ]) {
+            it(`rejects alias conflicts for ${declaration} with ${exports}`, () => {
+                assert.throws(
+                    () =>
+                        transform(`${exports} interface Foo {} ${declaration}`),
+                    /outputMode "module".*"Foo" as "Bar".*conflicts with generated named export "Bar"/,
+                );
+            });
+        }
+    }
+    it('retains empty export lists and their synthetic comments', () => {
+        const original = ts.createSourceFile(
+            'types.d.ts',
+            'export { Foo }; interface Foo {}',
+            ts.ScriptTarget.Latest,
+            true,
+        );
+        const result = ts.transform(original, [
+            () => (file) => {
+                ts.addSyntheticLeadingComment(
+                    file.statements[0]!,
+                    ts.SyntaxKind.MultiLineCommentTrivia,
+                    ' exports ',
+                    true,
+                );
+                ts.addSyntheticTrailingComment(
+                    file.statements[0]!,
+                    ts.SyntaxKind.SingleLineCommentTrivia,
+                    ' retained ',
+                    true,
+                );
+                return file;
+            },
+            createModuleOutputTransformer(),
+        ]);
+        const text = ts.createPrinter().printFile(result.transformed[0]!);
+        assert.match(text, /\/\* exports \*\/\s*export \{\}; \/\/ retained/);
+        assert.strictEqual(transform(text).text, text);
+        result.dispose();
+    });
     for (const source of [
         '',
         'declare global { interface G {} }',
