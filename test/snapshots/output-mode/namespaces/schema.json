@@ -1,0 +1,5 @@
+{
+  "id": "/foo/inner/item",
+  "type": "object",
+  "properties": { "id": { "type": "string" } }
+}
