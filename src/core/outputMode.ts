@@ -50,18 +50,23 @@ export function createModuleOutputTransformer(): ts.TransformerFactory<ts.Source
         const statements = declarations.map((statement) => {
             if (
                 !ts.isExportDeclaration(statement) ||
-                statement.moduleSpecifier ||
                 !statement.exportClause ||
                 !ts.isNamedExports(statement.exportClause)
             ) {
                 return statement;
             }
             // Direct exports replace redundant local specifiers. Preserve other
-            // exports unless an alias conflicts with a generated public name.
+            // exports unless a named re-export or alias conflicts with a
+            // generated public name.
             const elements = statement.exportClause.elements.filter(
                 (element) => {
                     if (!exportedNames.has(element.name.text)) {
                         return true;
+                    }
+                    if (statement.moduleSpecifier) {
+                        throw new Error(
+                            `outputMode "module" cannot re-export "${element.propertyName?.text ?? element.name.text}" as "${element.name.text}": conflicts with generated named export "${element.name.text}".`,
+                        );
                     }
                     if (
                         element.propertyName !== undefined &&

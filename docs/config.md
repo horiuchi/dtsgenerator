@@ -59,14 +59,19 @@ conflicts (TS2484): `export { Foo };` becomes `export {};`, while
 `export { Foo, Foo as Bar, Id };` retains `Foo as Bar` when `Foo` and `Id` are
 directly exported. This also applies to type-only exports and explicit same-name
 aliases such as `Foo as Foo`. Non-conflicting aliases, exports of imported or
-other plugin declarations, and re-exports with a module specifier are preserved.
+other plugin declarations, and non-conflicting re-exports with a module specifier
+are preserved. `export *` and `export * as` statements are also preserved.
 Global mode leaves these export lists unchanged.
 
 In module mode, a local export alias whose public name conflicts with a generated
 named export is an explicit error. For example, if both `Foo` and `Bar` are
 generated declarations, a plugin's `export { Foo as Bar };` fails rather than
 omitting either export. The error identifies the local name and the conflicting
-public name. This applies to type-only export statements and specifiers as well.
+public name. Named re-exports also fail if their public name conflicts with a
+generated named export, including `export { Foo } from "./external"` and
+`export { External as Foo } from "./external"` when `Foo` is generated. The error
+identifies the re-exported name and conflicting public name. These checks apply
+to type-only export statements and specifiers as well.
 
 Combining a plugin's `export =` assignment with the generated named exports is an
 error because TypeScript does not allow that combination. Classes, enums and

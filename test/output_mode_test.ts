@@ -230,6 +230,120 @@ describe('output mode integration', function () {
             }
         });
     }
+    for (const mode of ['global', 'module'] as const) {
+        for (const entry of [
+            { local: 'Foo' },
+            { local: 'Foo', exported: 'Foo' },
+            { local: 'External', exported: 'Foo' },
+            { local: 'External', exported: 'Foo', statementTypeOnly: true },
+            { local: 'External', exported: 'Foo', typeOnly: true },
+        ]) {
+            it(`checks named re-export conflicts in ${mode}: ${JSON.stringify(entry)}`, async () => {
+                const generate = (outputAST: boolean) =>
+                    dtsgenerator({
+                        contents: [parseSchema({ id: '/foo', type: 'object' })],
+                        config: {
+                            outputMode: mode,
+                            outputAST,
+                            plugins: {
+                                [path.join(
+                                    __dirname,
+                                    'fixtures/localNamedExports',
+                                )]: {
+                                    prepend: true,
+                                    exports: [
+                                        {
+                                            module: './external',
+                                            typeOnly: entry.statementTypeOnly,
+                                            specifiers: [entry],
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    });
+                if (mode === 'module') {
+                    for (const outputAST of [false, true]) {
+                        await assert.rejects(
+                            generate(outputAST),
+                            /outputMode "module".*re-export.*"Foo".*conflicts with generated named export "Foo"/,
+                        );
+                    }
+                } else {
+                    const output = await generate(false);
+                    assert.match(output, /from "\.\/external"/);
+                    assert.deepStrictEqual(
+                        diagnostics({
+                            'types.d.ts': output,
+                            'external.d.ts':
+                                'export interface Foo { external: true } export interface External { external: true }',
+                            'consumer.ts': `import type { Foo } from './types'; const foo: Foo = { external: true };`,
+                        }),
+                        [],
+                    );
+                }
+            });
+        }
+        it(`preserves and type-checks non-conflicting re-exports and star exports in ${mode}`, async () => {
+            const output = await dtsgenerator({
+                contents: [parseSchema({ id: '/foo', type: 'object' })],
+                config: {
+                    outputMode: mode,
+                    plugins: {
+                        [path.join(__dirname, 'fixtures/localNamedExports')]: {
+                            exports: [
+                                {
+                                    module: './external',
+                                    specifiers: [
+                                        { local: 'External' },
+                                        { local: 'Foo', exported: 'OtherFoo' },
+                                    ],
+                                },
+                                {
+                                    module: './external',
+                                    typeOnly: true,
+                                    specifiers: [
+                                        {
+                                            local: 'External',
+                                            exported: 'TypeAlias',
+                                        },
+                                    ],
+                                },
+                                {
+                                    module: './external',
+                                    specifiers: [
+                                        {
+                                            local: 'External',
+                                            exported: 'SpecifierAlias',
+                                            typeOnly: true,
+                                        },
+                                    ],
+                                },
+                                { module: './external' },
+                                { module: './external', namespace: 'All' },
+                            ],
+                        },
+                    },
+                },
+            });
+            assert.match(output, /export \* from "\.\/external"/);
+            assert.match(output, /export \* as All from "\.\/external"/);
+            assert.deepStrictEqual(
+                diagnostics({
+                    'types.d.ts': output,
+                    'external.d.ts':
+                        'export interface Foo { external: true } export interface External { external: true } export interface Star { star: true }',
+                    'consumer.ts': `import type { Foo, External, OtherFoo, TypeAlias, SpecifierAlias, Star, All } from './types';
+                    const foo: Foo = ${mode === 'module' ? '{}' : '{ external: true }'};
+                    const external: External = { external: true };
+                    const other: OtherFoo = external; const alias: TypeAlias = external;
+                    const specifier: SpecifierAlias = external; const all: All.External = external;
+                    const star: Star = { star: true };`,
+                }),
+                [],
+            );
+        });
+    }
     for (const typeOnly of ['none', 'statement', 'specifier'] as const) {
         for (const prepend of [false, true]) {
             for (const outputAST of [false, true]) {

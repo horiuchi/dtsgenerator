@@ -4,7 +4,9 @@ interface Options {
     prepend?: boolean;
     exports: {
         typeOnly?: boolean;
-        specifiers: { local: string; exported?: string; typeOnly?: boolean }[];
+        module?: string;
+        namespace?: string;
+        specifiers?: { local: string; exported?: string; typeOnly?: boolean }[];
     }[];
 }
 
@@ -18,17 +20,27 @@ const plugin: Plugin = {
                     ts.factory.createExportDeclaration(
                         undefined,
                         entry.typeOnly ?? false,
-                        ts.factory.createNamedExports(
-                            entry.specifiers.map((specifier) =>
-                                ts.factory.createExportSpecifier(
-                                    specifier.typeOnly ?? false,
-                                    specifier.exported
-                                        ? specifier.local
-                                        : undefined,
-                                    specifier.exported ?? specifier.local,
-                                ),
-                            ),
-                        ),
+                        entry.namespace
+                            ? ts.factory.createNamespaceExport(
+                                  ts.factory.createIdentifier(entry.namespace),
+                              )
+                            : entry.specifiers
+                              ? ts.factory.createNamedExports(
+                                    entry.specifiers.map((specifier) =>
+                                        ts.factory.createExportSpecifier(
+                                            specifier.typeOnly ?? false,
+                                            specifier.exported
+                                                ? specifier.local
+                                                : undefined,
+                                            specifier.exported ??
+                                                specifier.local,
+                                        ),
+                                    ),
+                                )
+                              : undefined,
+                        entry.module
+                            ? ts.factory.createStringLiteral(entry.module)
+                            : undefined,
                     ),
                 );
                 return ts.factory.updateSourceFile(

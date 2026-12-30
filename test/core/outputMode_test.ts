@@ -62,7 +62,6 @@ describe('module output transformer', () => {
             export { Foo as ExternalFoo } from './external';
             export * from './external';
             export * as External from './external';
-            export { Foo } from './external';
             interface Foo {}
             type Id = string;
             declare namespace Space { interface Inner {} }
@@ -77,7 +76,6 @@ describe('module output transformer', () => {
             text,
             /export \{ Foo as ExternalFoo \} from '.\/external';/,
         );
-        assert.match(text, /export \{ Foo \} from '.\/external';/);
         assert.match(text, /export \* from '.\/external';/);
         assert.match(text, /export \* as External from '.\/external';/);
         assert.match(text, /export \{ Inner \};/);
@@ -102,6 +100,25 @@ describe('module output transformer', () => {
                     /outputMode "module".*"Foo" as "Bar".*conflicts with generated named export "Bar"/,
                 );
             });
+        }
+    }
+    for (const declaration of [
+        'interface Foo {}',
+        'type Foo = string;',
+        'declare namespace Foo {}',
+    ]) {
+        for (const specifier of ['Foo', 'Foo as Foo', 'External as Foo']) {
+            for (const typeOnly of ['', 'type ']) {
+                it(`rejects named re-export conflicts for ${declaration} with ${typeOnly}${specifier}`, () => {
+                    assert.throws(
+                        () =>
+                            transform(
+                                `${declaration} export ${typeOnly}{ ${specifier} } from './external';`,
+                            ),
+                        /outputMode "module".*re-export.*"Foo".*conflicts with generated named export "Foo"/,
+                    );
+                });
+            }
         }
     }
     it('retains empty export lists and their synthetic comments', () => {
