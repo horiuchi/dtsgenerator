@@ -64,6 +64,7 @@ Options:
                           'ES2019', 'ES2020', or 'ESNEXT' (default).
   --info                  for developer mode. output loaded config and plugin details only.
   --output-ast            output TypeScript AST instead of d.ts file.
+  --output-mode <mode>    set declaration output mode. (choices: "global", "module")
   -h, --help              display help for command
 
 Examples:
@@ -92,6 +93,34 @@ dtsgenerator({
     /* Handle errors */
 });
 ```
+
+### Module declarations
+
+The default `outputMode: "global"` preserves existing output. To use named type imports:
+
+```sh
+dtsgen --output-mode module --out types.d.ts schema.json
+```
+
+Or set `config: { outputMode: 'module' }` in the Node API. For a schema named `/foo/bar`, the output is:
+
+```ts
+export declare namespace Foo {
+    export interface Bar {
+        id?: number;
+    }
+}
+```
+
+Use it from another file:
+
+```ts
+import type { Foo } from './types';
+const value: Foo.Bar = { id: 1 };
+```
+
+Module output requires imports and changes global declaration merging. See the
+[configuration reference](docs/config.md) for precedence, plugin behavior and API state.
 
 ### Use HTTP/HTTPS Proxy
 

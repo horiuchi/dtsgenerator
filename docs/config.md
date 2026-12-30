@@ -1,0 +1,78 @@
+# Configuration
+
+Pass a configuration file with `dtsgen --config file.json`, or use `dtsgen.json`
+in the current directory. See [the full sample](../config_sample/dtsgen.json).
+The Node API accepts configuration through its `config` option.
+
+## outputMode
+
+`outputMode?: 'global' | 'module'` selects how declarations are exposed.
+The default is `global`. The public `OutputMode` type is exported by `dtsgenerator`.
+
+```json
+{ "outputMode": "module" }
+```
+
+```sh
+dtsgen --config config_sample/module.json --out types.d.ts schema.json
+dtsgen --output-mode module --out types.d.ts schema.json
+```
+
+Explicit `--output-mode <mode>` takes precedence over the config file, which takes
+precedence over the default. Omitting the flag preserves the configured value.
+Only the lowercase values `global` and `module` are accepted. Unknown strings,
+`null`, booleans and other values cause an error; CLI failures exit nonzero.
+In the Node API, `undefined` means unspecified.
+
+| Declaration | global (existing behavior) | module |
+| --- | --- | --- |
+| Top-level namespace | `declare namespace Foo` | `export declare namespace Foo` |
+| Top-level interface | `declare interface Bar` | `export interface Bar` |
+| Top-level type alias | `declare type Id = string` | `export type Id = string` |
+| Nested declarations | Existing modifiers | Existing modifiers |
+| Empty output | Existing behavior | `export {};` |
+
+`module` makes the declaration file an external module. Consumers use named type
+imports such as `import type { Foo } from './types'` and `Foo.Inner.Bar`.
+Ordinary generated declarations no longer provide import-free global types or
+participate in global declaration merging across files. No JavaScript or runtime
+namespace objects are generated. This setting does not select CommonJS or ESM
+JavaScript output, or change the TypeScript target.
+
+## Plugins and AST output
+
+All `preProcess` and `postProcess` plugins receive the same inputs and execute in
+the same configured order as before. After all `postProcess` plugins, module mode
+finalizes the public modifiers of top-level namespaces, interfaces and type aliases.
+`outputAST` serializes this final AST, including the resulting modifiers.
+Global mode skips this transformer and preserves plugin-supplied exports.
+
+Namespace renaming, removal, hierarchy changes and merging remain the role of
+`@dtsgenerator/replace-namespace`. Module mode exports the resulting declarations,
+including interfaces and aliases moved to the root. Other plugin transformations,
+including single quotes and comments, are preserved.
+
+Plugin imports, export statements and default exports are retained. Combining a
+plugin's `export =` assignment with the generated named exports is an error because
+TypeScript does not allow that combination. Classes, enums and variables are not
+automatically exported by this feature.
+
+`declare global` and string-named `declare module "x"` nodes are left untouched.
+Making their containing file an external module can change their meaning (for
+example, an ambient module becomes an augmentation). Custom plugins producing
+such nodes should account for that change.
+
+## Node API state
+
+```js
+const { default: dtsgenerator, parseSchema } = require('dtsgenerator');
+const output = await dtsgenerator({
+    contents: [parseSchema({ id: '/foo/bar', type: 'object' })],
+    config: { outputMode: 'module' },
+});
+```
+
+Configuration is retained within the process, as with existing options. A later
+call that omits `outputMode` retains the previous setting. Pass
+`config: { outputMode: 'global' }` explicitly to switch back. Configuration isolation
+and concurrent calls are separate concerns.

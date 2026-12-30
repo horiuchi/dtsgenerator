@@ -1,4 +1,5 @@
 import * as commander from 'commander';
+import { OutputMode } from './core/config';
 
 export const defaultConfigFile = 'dtsgen.json';
 
@@ -11,6 +12,7 @@ export class CommandOptions {
     public target?: string;
     public info?: boolean;
     public outputAST?: boolean;
+    public outputMode?: OutputMode;
 }
 
 const opts = new CommandOptions();
@@ -30,6 +32,7 @@ export function clear(): void {
     opts.target = undefined;
     opts.info = undefined;
     opts.outputAST = undefined;
+    opts.outputMode = undefined;
 }
 
 function parse(options: CommandOptions, argv: string[]): commander.Command {
@@ -66,6 +69,12 @@ function parse(options: CommandOptions, argv: string[]): commander.Command {
             'for developer mode. output loaded config and plugin details only.',
         )
         .option('--output-ast', 'output TypeScript AST instead of d.ts file.')
+        .addOption(
+            new commander.Option(
+                '--output-mode <mode>',
+                'set declaration output mode.',
+            ).choices(['global', 'module']),
+        )
         .allowExcessArguments(true)
         .addHelpText(
             'afterAll',
@@ -90,5 +99,6 @@ Examples:
     options.target = opts.target as string;
     options.info = opts.info as boolean;
     options.outputAST = opts.outputAst as boolean;
+    options.outputMode = opts.outputMode as OutputMode;
     return program;
 }

@@ -6,5 +6,6 @@
   },
   "target": "esnext",
   "outputAST": false,
+  "outputMode": "global",
   "plugins": {}
 }
