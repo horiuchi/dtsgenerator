@@ -194,6 +194,7 @@ Output debug message by [debug](https://www.npmjs.com/package/debug) library.
 
 ### v4 series (2026)
 
+- v4.1.0 (2026-12-30): Add opt-in module output mode (outputMode / --output-mode) for exported namespace and type declarations (#538); default global output is unchanged.
 - v4.0.5 (2026-12-30): Fix additionalProperties conflicts (#525) and referenced property JSDoc (#545), add LICENSE/SECURITY files, improve README and sponsorship links, remove external test dependencies, and make Coveralls non-blocking.
 - v4.0.4: Dependency updates and replacement of deprecated URL parsing handling.
 - v4.0.3: Security fix for prototype pollution in schema merging. **Please update if you process untrusted schemas.**

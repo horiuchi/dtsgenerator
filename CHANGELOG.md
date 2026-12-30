@@ -1,6 +1,6 @@
 # ChangeLog
 
-## Unreleased
+## v4.1.0 (2026-12-30)
 
 - features:
   - Add opt-in `outputMode: "module"` and `--output-mode module` for exported namespace and type declarations (#538). The default global output is unchanged.
